@@ -1,10 +1,11 @@
 {
-  "id": "wireless-carplay-aa",
-  "name": "Wireless CarPlay + Android Auto",
-  "version": "2.2.0",
+  "id": "neev-usb-wifi",
+  "name": "IONIQ 5 USB Wireless Projection",
+  "version": "1.0.0",
   "hmgapi": ">=1.1.0",
   "authors": [
-    "VysseCodes"
+    "VysseCodes",
+    "blackr"
   ],
   "license": "AGPL-3.0",
   "nemesis_conflicts": [
@@ -12,372 +13,18 @@
     "projection.tbt",
     "enhanced.projection"
   ],
-  "description": "Wireless CarPlay and Android Auto on the head unit's hotspot, with turn-by-turn on the cluster and HUD.",
+  "description": "Wireless CarPlay and Android Auto for IONIQ 5 using an external USB Wi-Fi dongle. by blackr.",
   "api": {
     "packages": [
       "hmgapi.mods.wireless.api"
     ]
   },
-  "system": [
-    {
-      "model": [
-        "CVEV",
-        "NEEV",
-        "NEEV23",
-        "NEEV23SE",
-        "CEEV",
-        "NQ5HEV"
-      ],
-      "region": "USA",
-      "firmware": "260507",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "NEEV",
-        "NEEV23",
-        "NEEV23SE"
-      ],
-      "region": "USA",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "NEEV",
-      "region": "CAN",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "CVEV",
-        "NEEV"
-      ],
-      "region": "CAN",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CEEV",
-      "region": "CAN",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CEEV",
-      "region": "USA",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CEEV",
-      "region": "CAN",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CN7NPE",
-      "region": "USA",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "AEPEEV",
-        "AEPEHEV",
-        "AEPEPHEV",
-        "CN7",
-        "CN723",
-        "CN7HEV",
-        "CN7HEV23",
-        "DN8",
-        "DN822",
-        "DN822HEV",
-        "DN823",
-        "DN823HEV",
-        "DN8HEV",
-        "JSN",
-        "LX2",
-        "OSEV",
-        "OSPE",
-        "OSPE23",
-        "QX21",
-        "TM23",
-        "TMFL",
-        "TMHEV",
-        "TMHEV23",
-        "TMPHEV",
-        "TMPHEV23"
-      ],
-      "region": "USA",
-      "firmware": "260507",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "AEPEEV",
-        "AEPEHEV",
-        "AEPEPHEV",
-        "CN7",
-        "CN723",
-        "CN7HEV",
-        "CN7HEV23",
-        "DN8",
-        "DN822",
-        "DN822HEV",
-        "DN823",
-        "DN823HEV",
-        "DN8HEV",
-        "JSN",
-        "LX2",
-        "OSEV",
-        "OSPE",
-        "OSPE23",
-        "QX21",
-        "TM23",
-        "TMFL",
-        "TMHEV",
-        "TMHEV23",
-        "TMPHEV",
-        "TMPHEV23"
-      ],
-      "region": "CAN",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "AEPEEV",
-        "AEPEHEV",
-        "AEPEPHEV",
-        "CN7",
-        "CN723",
-        "CN7HEV",
-        "CN7HEV23",
-        "DN8",
-        "DN822",
-        "DN822HEV",
-        "DN823",
-        "DN823HEV",
-        "DN8HEV",
-        "JSN",
-        "LX2",
-        "OSEV",
-        "OSPE",
-        "OSPE23",
-        "QX21",
-        "TM23",
-        "TMFL",
-        "TMHEV",
-        "TMHEV23",
-        "TMPHEV",
-        "TMPHEV23"
-      ],
-      "region": "USA",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "AEPEEV",
-        "AEPEHEV",
-        "AEPEPHEV",
-        "CN7",
-        "CN723",
-        "CN7HEV",
-        "CN7HEV23",
-        "DN8",
-        "DN822",
-        "DN822HEV",
-        "DN823",
-        "DN823HEV",
-        "DN8HEV",
-        "JSN",
-        "LX2",
-        "OSEV",
-        "OSPE",
-        "OSPE23",
-        "QX21",
-        "TM23",
-        "TMFL",
-        "TMHEV",
-        "TMHEV23",
-        "TMPHEV",
-        "TMPHEV23"
-      ],
-      "region": "CAN",
-      "firmware": "260903",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "CKPE",
-        "CKPE23",
-        "DE20EV",
-        "DE22EV",
-        "DE22HEV",
-        "DE22PHEV",
-        "DEPEHEV",
-        "DEPEPHEV",
-        "DL3",
-        "DL322",
-        "MQ4",
-        "MQ422",
-        "MQ422HEV",
-        "MQ4HEV",
-        "MQ4PHEV",
-        "ON",
-        "ON22",
-        "SK3",
-        "SK322",
-        "SK3EV",
-        "SK3EV22",
-        "SP2",
-        "SP222",
-        "YGPE"
-      ],
-      "region": "USA",
-      "firmware": "260507",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "CKPE",
-        "DE20EV",
-        "DE22EV",
-        "DE22HEV",
-        "DE22PHEV",
-        "DEPEHEV",
-        "DEPEPHEV",
-        "DL322",
-        "DL3",
-        "MQ422",
-        "MQ422HEV",
-        "MQ4",
-        "MQ4HEV",
-        "MQ4PHEV",
-        "ON22",
-        "ON",
-        "SK322",
-        "SK3",
-        "SK3EV22",
-        "SK3EV",
-        "SP222",
-        "SP2",
-        "YGPE"
-      ],
-      "region": "CAN",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "CKPE",
-        "CKPE22",
-        "DE20EV",
-        "DE22EV",
-        "DE22HEV",
-        "DE22PHEV",
-        "DEEVPBV",
-        "DEPEHEV",
-        "DEPEPHEV",
-        "DL3",
-        "DL322",
-        "DL3HEV",
-        "DL3HEV22",
-        "HMPE2",
-        "JAPE",
-        "JAPE22",
-        "MQ4",
-        "MQ422",
-        "MQ422HEV",
-        "MQ4HEV",
-        "ON",
-        "SK3",
-        "SK321",
-        "SK3EV",
-        "SK3EV21",
-        "SK3EV22",
-        "SP2",
-        "SP221",
-        "SP222",
-        "TAM",
-        "TAM22",
-        "YGPE",
-        "YGPEHEV"
-      ],
-      "region": "KOR",
-      "firmware": "260902",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CEEV",
-      "region": "USA",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": "CN7PE",
-      "region": "USA",
-      "firmware": "260507",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    },
-    {
-      "model": [
-        "BDPE",
-        "KA4",
-        "NQ5",
-        "NQ5HEV",
-        "NQ5PHEV",
-        "ONPE",
-        "SG2EV",
-        "SG2HEV",
-        "SG2PHEV",
-        "SK3EPE",
-        "SK3PE",
-        "SP2PE"
-      ],
-      "region": "CAN",
-      "firmware": "260206",
-      "features": [
-        "hmgapi.wifi"
-      ]
-    }
-  ],
+  "system": {
+    "model": "NEEV",
+    "region": "KOR",
+    "firmware": "260902",
+    "platform": "tcc803x"
+  },
   "parts": [
     {
       "id": "projection"
@@ -399,9 +46,6 @@
     "com.hkmc.software.connectivity.carplay_wireless",
     "com.hkmc.software.connectivity.androidauto_wireless"
   ],
-  "wifi": {
-    "projection": true
-  },
   "logs": {
     "tags": [
       "DiPO",
@@ -415,7 +59,7 @@
   },
   "hooks": {
     "jar": "hooks.jar",
-    "entry": "hmgapi.mods.wireless.Wireless",
+    "entry": "kr.ioniq5.usbbridge.SingleProjection",
     "points": {
       "framework.context_impl.start_service": "replace",
       "btsettings.projection_helper.open_wireless_page": "replace",
@@ -457,7 +101,11 @@
       "dipo.session_listener.session_details": "observe",
       "dipo.iap2.bt_address": "change",
       "dipo.bt.set_carplay_bt_address": "replace",
-      "framework.activity.start_activity_for_result": "change"
+      "framework.activity.start_activity_for_result": "change",
+      "iap2.service.usbcp_send_wifi": "replace",
+      "iap2.service.receive_connect": "observe",
+      "iap2.service.receive_disconnect": "observe",
+      "iap2.service.on_destroy": "observe"
     },
     "native": {
       "libautoreceiver_infobank.so": [
@@ -477,6 +125,9 @@
       ],
       "libiap2session.so": [
         "recipes/carplay-identification-fc7.recipe"
+      ],
+      "libCarPlayCoreUtils.so": [
+        "recipes/carplay-usb-dongle-transport.recipe"
       ]
     }
   },
@@ -484,8 +135,8 @@
     "rules": [
       {
         "chain": "input",
-        "in": "hotspot",
-        "to": "hotspot",
+        "in": "wlan0",
+        "to": "192.168.43.1",
         "ip": 4,
         "proto": "tcp",
         "ports": [
@@ -495,11 +146,12 @@
           "new"
         ],
         "action": "accept",
-        "when": "settings.aa_firewall"
+        "when": "settings.aa_firewall",
+        "from": "192.168.43.0/24"
       },
       {
         "chain": "input",
-        "in": "hotspot",
+        "in": "wlan0",
         "ip": 4,
         "proto": "tcp+udp",
         "ports": [
@@ -514,7 +166,8 @@
         ],
         "both_ways": true,
         "action": "accept",
-        "when": "settings.cp_firewall"
+        "when": "settings.cp_firewall",
+        "from": "192.168.43.0/24"
       },
       {
         "chain": "input",
@@ -543,7 +196,96 @@
         "proto": "icmpv6",
         "action": "accept",
         "when": "settings.cp_firewall"
+      },
+      {
+        "chain": "input",
+        "in": "rtwlan0",
+        "to": "192.168.43.1",
+        "ip": 4,
+        "proto": "tcp",
+        "ports": [
+          40515
+        ],
+        "state": [
+          "new"
+        ],
+        "action": "accept",
+        "when": "settings.aa_firewall",
+        "from": "192.168.43.0/24"
+      },
+      {
+        "chain": "input",
+        "in": "rtwlan0",
+        "ip": 4,
+        "proto": "tcp+udp",
+        "ports": [
+          "5000-5001",
+          5020,
+          5353,
+          "6000-6003",
+          6011,
+          6020,
+          6030,
+          7000
+        ],
+        "both_ways": true,
+        "action": "accept",
+        "when": "settings.cp_firewall",
+        "from": "192.168.43.0/24"
+      },
+      {
+        "chain": "input",
+        "in": "rtwlan0",
+        "ip": 6,
+        "proto": "tcp+udp",
+        "ports": [
+          "5000-5001",
+          5020,
+          5353,
+          "6000-6003",
+          6011,
+          6020,
+          6030,
+          6031,
+          7000
+        ],
+        "both_ways": true,
+        "action": "accept",
+        "when": "settings.cp_firewall",
+        "from": "fe80::/10"
+      },
+      {
+        "chain": "input",
+        "in": "rtwlan0",
+        "ip": 6,
+        "proto": "icmpv6",
+        "action": "accept",
+        "when": "settings.cp_firewall",
+        "from": "fe80::/10"
       }
     ]
-  }
+  },
+  "conflicts": [
+    "neev-usb-carplay",
+    "neev-usb-wifi-bridge",
+    "neev-usb-wireless",
+    "wireless-carplay-aa"
+  ],
+  "services": [
+    {
+      "name": "usb-ap",
+      "script": "ap/service.sh",
+      "user": "root",
+      "start": "boot",
+      "restart": true
+    },
+    {
+      "name": "ap-provider",
+      "jar": "provider.jar",
+      "class": "kr.ioniq5.usbcp.Provider",
+      "user": "root",
+      "start": "android",
+      "restart": true
+    }
+  ]
 }

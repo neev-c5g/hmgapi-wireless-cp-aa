@@ -358,15 +358,18 @@ public final class Wireless extends ModEntry {
                 UsbDevice d = i.getParcelableExtra("device");
                 if (!notPhone(d)) return;
                 p.setResult(null);
-                mod.log("USB drive or hub (" + d.getDeviceName() + "), not starting wired Android Auto");
+                mod.log("USB projection accessory (" + d.getDeviceName() + "), not starting wired Android Auto");
             }
         });
         mod.log("USB drive hook in " + app.processName);
     }
 
-    /** true when the device has interfaces and every one is mass storage or a hub */
+    /** true for the Archer T3U Nano or a device exposing only mass storage or hub interfaces */
     static boolean notPhone(UsbDevice d) {
-        if (d == null || d.getInterfaceCount() == 0) return false;
+        if (d == null) return false;
+        // The Archer T3U Nano provides the USB Wi-Fi AP for this fork.
+        if (d.getVendorId() == 0x2357 && d.getProductId() == 0x012e) return true;
+        if (d.getInterfaceCount() == 0) return false;
         for (int k = 0; k < d.getInterfaceCount(); k++) {
             int cls = d.getInterface(k).getInterfaceClass();
             if (cls != USB_CLASS_MASS_STORAGE && cls != USB_CLASS_HUB) return false;

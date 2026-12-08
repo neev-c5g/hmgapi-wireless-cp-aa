@@ -1,0 +1,226 @@
+#!/system/bin/sh
+# External USB projection installer for NEMESIS.
+PATH=/system/bin:/system/xbin:/data/nemesis/bin
+export PATH
+umask 077
+USB=${0%/*}; [ "$USB" != "$0" ] || USB=$PWD
+USB=$(cd "$USB" && pwd -P) || exit 2
+SOURCE=$USB/NEEV_UNIFIED
+SOURCE_PIN=@SOURCE_PIN@
+
+regular() { [ -f "$1" ] && [ ! -L "$1" ]; }
+directory() { [ -d "$1" ] && [ ! -L "$1" ]; }
+absent() { [ ! -e "$1" ] && [ ! -L "$1" ]; }
+hash() { set -- $(md5 "$1" 2>/dev/null); echo "$1"; }
+# A fresh directory avoids overwriting old runs or following a pre-existing file.
+report=
+for attempt in 0 1 2 3 4 5 6 7 8 9; do
+    folder="$USB/NEEV_INSTALL_RESULT_$$-$attempt"
+    if mkdir "$folder" 2>/dev/null; then
+        report=$folder/result.txt
+        break
+    fi
+done
+note() {
+    [ -n "$report" ] || return 0
+    echo "$1" >> "$report" || report=
+}
+stop() {
+    note "failure=$1"
+    note "status=failed"
+    sync
+    echo "USB_WIFI_LAUNCH_ERROR=$1" >&2
+    exit 1
+}
+if [ -z "$report" ]; then echo 'USB_INSTALL_REPORT_UNWRITABLE' >&2; fi
+note "manifest=$SOURCE_PIN"
+note 'phase=verify_usb'
+
+
+check_tree() {
+    root=$1
+    directory "$root" && regular "$root/LAUNCHER.md5" || return 1
+    [ "$(hash "$root/LAUNCHER.md5")" = "$SOURCE_PIN" ] || return 1
+    while read digest path; do
+        case "$path" in ''|/*|*..*|*[!a-zA-Z0-9_./-]*) return 1;; esac
+        # Reject a symlink at any directory boundary before opening a file.
+        rest=$path; parent=$root
+        while :; do
+            case "$rest" in
+                */*) part=${rest%%/*}; rest=${rest#*/}; parent=$parent/$part
+                     directory "$parent" || return 1;;
+                *) break;;
+            esac
+        done
+        regular "$root/$path" && [ "$(hash "$root/$path")" = "$digest" ] || return 1
+    done < "$root/LAUNCHER.md5"
+}
+
+check_tree "$SOURCE" || stop SOURCE_MISMATCH
+# The journal and AP observations are private files written by the installer/service.
+private_record_size() {
+    record_path=$1
+    regular "$record_path" || return 1
+    meta=$(LC_ALL=C ls -l "$record_path") || return 1
+    set -- $meta
+    [ "$1" = -rw------- ] || return 1
+    # Android 4.4 toolbox omits link count. Other ls implementations include it.
+    case "$2" in
+        root|0) size=$4 ;;
+        1) case "$3" in root|0) size=$5 ;; *) return 1 ;; esac ;;
+        *) return 1 ;;
+    esac
+    case "$size" in ''|0*|*[!0-9]*|????*) return 1 ;; esac
+    [ "$size" -le 180 ] || return 1
+}
+read_ap_record() {
+    private_record_size "$1" || return 1
+    IFS= read -r line < "$record_path" || return 1
+    [ "$size" -eq "$((${#line} + 1))" ] || return 1
+}
+export_ap_records() (
+    [ -n "$report" ] || return 0
+    base=/data/nemesis/neev-usb-wifi
+    installed=/data/hmgapi/mods/neev-usb-wifi
+    journal=/data/nemesis/.neev-unified-journal
+    directory /data/nemesis && directory "$base" || return 0
+    directory /data/hmgapi && directory /data/hmgapi/mods && directory "$journal" || return 0
+    absent "$journal/rolled-back" && read_ap_record "$journal/committed" && [ "$line" = ok ] || return 0
+    private_record_size "$journal/intent-neev-usb-wifi" && [ "$size" = 64 ] || return 0
+    case "$(cat "$journal/intent-neev-usb-wifi")" in
+        @MOD_MANIFEST_SHA256@)
+            build=1.0.0; record_version=0.1.7
+            manifest_hash=$(hash "$SOURCE/ap/META-HMGAPI/manifest.json")
+            mod_hash=$(hash "$SOURCE/ap/mod.json"); provider_hash=$(hash "$SOURCE/ap/provider.jar") ;;
+        1d0f9d9c55f3273d3b9c962148ab6cf4f80604a4366003808a70a7ef5f76c07f)
+            build=2.2.2; record_version=0.1.6
+            # Byte identities of the previously shipped signed 2.2.2 kit.
+            manifest_hash=236a3df4d3de629cd3429ac24353eacf
+            mod_hash=456ddc19d471acef6ac12eaa83bdffaf; provider_hash=8cfd724610b7dc94c9dd1dc2bc753860 ;;
+        *) return 0 ;;
+    esac
+    placement=removed
+    if ! absent "$installed"; then
+        directory "$installed" && directory "$installed/META-HMGAPI" || return 0
+        for file in META-HMGAPI/manifest.json mod.json provider.jar; do
+            case "$file" in
+                mod.json) expected=$mod_hash ;; provider.jar) expected=$provider_hash ;; *) expected=$manifest_hash ;;
+            esac
+            regular "$installed/$file" && [ -n "$expected" ] && [ "$(hash "$installed/$file")" = "$expected" ] || return 0
+        done
+        placement=installed
+    fi
+    # Logcat has no build id or attempt id; its remaining entries may span several sessions.
+    note "prior_install=$build $placement"
+    note 'evidence_scope=retained_before_install_not_attempt_bound'
+
+    # Read the surviving session milestones when the dongle is exchanged for this USB.
+    # Keep only stage names. A raw line may include a Bluetooth address or a phone name.
+    if [ -x /system/bin/logcat ]; then
+        /system/bin/logcat -d -b main -v raw -s 'HMG-API:I' '*:S' 2>/dev/null |
+        while IFS= read -r event; do
+            case "$event" in
+                '[neev-usb-wifi] bridge: iPhone BT connected: '*) step=BT_CONNECTED ;;
+                '[neev-usb-wifi] bridge: BT_ATTACHED sent for '*) step=BT_ATTACH_SENT ;;
+                '[neev-usb-wifi] bridge: iAP2 connected comp=4') step=BT_IAP2_CONNECTED ;;
+                '[neev-usb-wifi] USB_WIFI_BRIDGE_SENT') step=WIFI_CONFIG_SENT ;;
+                '[neev-usb-wifi] USB_WIFI_BRIDGE_SEND_FAILED') step=WIFI_CONFIG_FAILED ;;
+                '[neev-usb-wifi] USB_WIFI_BRIDGE_AP_UNAVAILABLE') step=AP_NOT_READY ;;
+                '[neev-usb-wifi] bridge: iAP2 connect fail comp=4 '*) step=BT_IAP2_FAILED ;;
+                '[neev-usb-wifi] bridge: CarPlay session started transport=1 wireless=true') step=WIRELESS_SESSION_STARTED ;;
+                *) continue ;;
+            esac
+            echo "$step"
+        done | tail -n 32 | while IFS= read -r step; do note "CARPLAY_STEP $step"; done
+    fi
+
+    set -f
+    for reason in POWER_PAUSE SERVICE_SIGNAL INTERFACE_GONE IFINDEX_UNREADABLE IFINDEX_CHANGED HOSTAPD_LOST DNSMASQ_LOST IDENTITY_UNVERIFIED IPV4_RESTORE_FAILED LINK_ADMIN_DOWN BEACON_DISABLED; do
+        [ "$reason" != BEACON_DISABLED ] || [ "$record_version" = 0.1.7 ] || continue
+        read_ap_record "$base/ap-last-stop-$record_version-$reason.txt" || continue
+        set -- $line
+        [ "$#" = 3 ] && [ "$line" = "AP_RADIO_STOP $reason $3" ] || continue
+        case "$3" in ''|0?*|*[!0-9]*) continue ;; esac
+        [ "${#3}" -le 9 ] || continue
+        note "AP_RADIO_STOP $reason $3"
+    done
+    read_ap_record "$base/verifier-fault-$record_version.txt" || return 0
+    set -- $line
+    [ "$#" = 4 ] && [ "$line" = "VERIFIER_FAULT $2 $3 $4" ] || return 0
+    case "$2" in VERIFY|IFINDEX|USB_LOOKUP|USB_RECHECK|TOKEN) ;; *) return 0 ;; esac
+    case "$4" in SafeInterface.*|UsbIds.*) method=${4#*.} ;; *) return 0 ;; esac
+    for name in "$3" "$method"; do
+        case "$name" in ''|[!A-Za-z]*|*[!A-Za-z0-9_]*) return 0 ;; esac
+        [ "${#name}" -le 64 ] || return 0
+        if [ "${#name}" = 64 ]; then
+            case "$name" in *[!0-9a-f]*) ;; *) return 0 ;; esac
+        fi
+    done
+    note "VERIFIER_FAULT $2 $3 $4"
+)
+export_ap_records
+note 'phase=prepare_stage'
+boot=$(cat /proc/sys/kernel/random/boot_id) || stop BOOT_ID
+case "$boot" in ''|*[!a-f0-9-]*) stop BOOT_ID;; esac
+directory /data/nemesis || stop NEMESIS_NOT_READY
+STAGE="/data/nemesis/.neev-unified-$boot-$$"
+absent "$STAGE" && mkdir "$STAGE" || stop STAGE_EXISTS
+while read digest path; do
+    case "$path" in */*) mkdir -p "$STAGE/${path%/*}" || stop STAGING;; esac
+    cat "$SOURCE/$path" > "$STAGE/$path" || stop STAGING
+done < "$SOURCE/LAUNCHER.md5"
+cat "$SOURCE/LAUNCHER.md5" > "$STAGE/LAUNCHER.md5" || stop STAGING
+sync || stop STAGING
+check_tree "$STAGE" || stop STAGE_MISMATCH
+note 'phase=start_coordinator'
+# NEMESIS may not provide BOOTCLASSPATH to the stock app_process.
+if [ -z "${BOOTCLASSPATH:-}" ] && [ -r /init.environ.rc ]; then
+    while read prefix name value; do
+        if [ "$prefix" = export ] && [ "$name" = BOOTCLASSPATH ] && [ -n "$value" ]; then
+            export BOOTCLASSPATH="$value"; break
+        fi
+    done < /init.environ.rc
+fi
+# HMGAPI_ENGINE_LOCKED is set only for the single JVM that acquires engine.lock.
+export HMGAPI_ENGINE_LOCKED=1
+export CLASSPATH="/system/framework/hmgapi-hook.jar:$STAGE/coordinator.jar" ANDROID_ROOT=/system ANDROID_DATA=/data
+# Only allowlisted diagnostics go to the removable drive. Closing a pipe does
+# not propagate the first command's exit status in the vehicle shell.
+{
+    /system/bin/app_process.hmgapi-stock -Xint /system/bin hmgapi.engine.UnifiedInstaller "$STAGE" "$USB"
+    echo "$?" > "$STAGE/coordinator.exit"
+} 2>&1 | while IFS= read -r line; do
+    echo "$line"
+    case "$line" in
+        USB_STEP=preflight|USB_STEP=check_mods|USB_STEP=prepare_map|USB_STEP=prepare_ap|USB_STEP=install_mods|USB_STEP=verify_hooks)
+            note "phase=${line#USB_STEP=}" ;;
+        USB_REASON=*)
+            code=${line#USB_REASON=}
+            case "$code" in
+                API_VERSION|KERNEL|PRODUCT|PLATFORM|PERMISSION|ANDROID_BOOTING|HMG_NOT_READY|HMG_BUSY|PENDING_CHANGES|EXISTING_MOD|MAP_INPUT|MAP_VERIFY|AP_PREPARE|SIGNATURE|NETWORK_RULES|HOOKS|MOD_INSTALL|JVM_LINKAGE|NO_SPACE|FILE_ACCESS|INSTALLER_ERROR)
+                    note "detail=$code" ;;
+            esac ;;
+        AP_PREPARATION_ERROR=*)
+            code=${line#AP_PREPARATION_ERROR=}
+            case "$code" in
+                ARGUMENTS|KIT|NEMESIS|UNOWNED_WORKSPACE|INCOMPLETE_WORKSPACE|EXISTING_AP_CONFLICT|CONFIG_CHECK|VENDOR_INSTALL|VENDOR_CHECK|WORKSPACE|RECEIPT|CONFIG|CONFIG_CREATE)
+                    note "ap_error=$code" ;;
+            esac ;;
+        INSTALL_ROLLED_BACK*) note 'rollback=complete' ;;
+        RECOVERY_STOPPED_KEEP_FILES*) note 'rollback=incomplete' ;;
+        ALREADY_INSTALLED) note 'result=already_installed' ;;
+        INSTALL_STAGED_APPLY_IN_HMG_API) note 'result=staged' ;;
+    esac
+done
+regular "$STAGE/coordinator.exit" || stop COORDINATOR_EXIT_MISSING
+rc=$(cat "$STAGE/coordinator.exit") || stop COORDINATOR_EXIT_MISSING
+case "$rc" in ''|*[!0-9]*) stop COORDINATOR_EXIT_INVALID;; esac
+note "coordinator_exit=$rc"
+[ "$rc" = 0 ] || stop INSTALL_FAILED
+# On failure retain the isolated stage for inspection. Only this invocation's
+# newly created stage is removed after the installer has returned success.
+directory "$STAGE" && rm -rf "$STAGE" || stop STAGE_CLEANUP
+sync || stop STAGE_CLEANUP
+note 'status=complete'
+sync
+echo 'INSTALLER_STAGED_APPLY_IN_HMG_API'
