@@ -16,8 +16,6 @@ import com.tcc.iap2.Iap2NotiMsg;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
-import kr.ioniq5.usbbridge.CarPlayRowRequest;
-import kr.ioniq5.usbbridge.ProjectionRegistration;
 import hmgapi.hook.Points;
 import hmgapi.hook.Wifi;
 
@@ -131,42 +129,17 @@ final class Bridge {
     static void onIap2Bound(IIap2Service s) {
         if (s == null) return;
         try {
+            sIap2 = s;
             synchronized (Bridge.class) {
                 if (sTx == null) sTx = new TxListener();
             }
             Iap2ListenerInfo info = new Iap2ListenerInfo();
             info.onSetSupportType(LISTENER_EXTERNAL_BT_TRANSPORT | LISTENER_EXTERNAL_CARPLAY_TRANSPORT);
             info.onSetListenerName("EV6_CPWL_BT");
-            boolean registered = s.Iap2SvcInit(sTx, info);
-            log("Iap2SvcInit(EV6_CPWL_BT, 0xc00) = " + registered);
-            if (registered) {
-                sIap2 = s;
-                resumeBoundSpp(s);
-            }
+            log("Iap2SvcInit(EV6_CPWL_BT, 0xc00) = " + s.Iap2SvcInit(sTx, info));
         } catch (Throwable t) {
             error("onIap2Bound", t);
         }
-    }
-
-    /** Bluetooth and iAP2 arrive independently. Reconsider only a link that already exists. */
-    static void resumeBoundSpp(final IIap2Service service) {
-        handler().post(new Runnable() {
-            @Override public void run() {
-                try {
-                    if (sIap2 != service || sBtcm == null) return;
-                    BluetoothDevice phone = sBtcm.IbtcmGetHfpConnectedDevice();
-                    if (isApple(phone) && sBtcm.IbtcmIsSppConnectedDevice(phone.getAddress()))
-                        onSppUp(phone.getAddress());
-                } catch (RuntimeException unavailable) {
-                    error("recover Bluetooth after iAP2 registration", unavailable);
-                }
-            }
-        });
-    }
-
-    static synchronized void onIap2Unbound() {
-        sIap2 = null;
-        if (!sCpWireless && !sCpClient) sSession = false;
     }
 
     static boolean enabled() {
@@ -193,35 +166,30 @@ final class Bridge {
 
     static boolean isApple(BluetoothDevice d) {
         if (d == null) return false;
-        String address;
         try {
-            if (d.getBondState() != BluetoothDevice.BOND_BONDED) return false;
-            address = d.getAddress();
-            if (!ProjectionRegistration.validAddress(address)) return false;
-        } catch (RuntimeException unavailable) {
+            Object v = BluetoothDevice.class.getMethod("getVendor").invoke(d);
+            if (v instanceof Integer) return (Integer) v == APPLE_VENDOR_ID;
+        } catch (Throwable t) {
+            // no vendor id on this build: by name
+        }
+        try {
+            String n = d.getName();
+            return n != null && (n.contains("iPhone") || n.contains("iPad"));
+        } catch (Throwable t) {
             return false;
         }
-        try {
-            Object value = BluetoothDevice.class.getMethod("getVendor").invoke(d);
-            if (value instanceof Integer) {
-                int vendor = (Integer) value;
-                if (vendor == APPLE_VENDOR_ID) return true;
-                if (vendor != 0 && vendor != -1 && vendor != 0xffff) return false;
-            }
-        } catch (Exception unavailable) {
-            // Some head units omit the Bluetooth vendor until a later connection.
-        }
-        return ProjectionRegistration.isCarPlay(context, address);
     }
 
     static void scheduleSppConnect(final String addr) {
         if (addr == null || !enabled() || sUsb || sSession || sCpWireless) return;
-        final long scheduled = RowSpp.generation();
         handler().postDelayed(new Runnable() {
             @Override
             public void run() {
                 try {
-                    if (scheduled == RowSpp.generation()) RowSpp.request(addr, false);
+                    HfDeviceBTCMManager m = sBtcm;
+                    if (m == null || sUsb || sSession || sCpWireless || !enabled()) return;
+                    if (m.IbtcmIsSppConnectedDevice(addr)) log("SPP already up for " + addr);
+                    else log("IbtcmSppConnect(" + addr + ") = " + m.IbtcmSppConnect(addr));
                 } catch (Throwable t) {
                     error("sppConnect", t);
                 }
@@ -229,55 +197,37 @@ final class Bridge {
         }, SPP_CONNECT_DELAY_MS);
     }
 
-    static void onSppUp(String addr) {
-        onSppUp(addr, false);
-    }
-
-    static synchronized int onSppUp(final String addr, boolean explicit) {
-        if (!RowSpp.currentPhone(sBtcm, addr)) return CarPlayRowRequest.PHONE_REQUIRED;
-        if (sCpClient || sCpWireless || !enabled()) return CarPlayRowRequest.BUSY;
-        if (sUsb) {
-            sAddr = addr;
-            return CarPlayRowRequest.BUSY;
-        }
-        final IIap2Service registeredService = sIap2;
-        if (registeredService == null) return CarPlayRowRequest.UNAVAILABLE;
-        final long attempt = RowSpp.claim(addr, explicit);
-        if (attempt == 0) return CarPlayRowRequest.BUSY;
+    static void onSppUp(final String addr) {
+        if (addr == null || sSession) return;
         sAddr = addr;
+        if (sCpClient || sCpWireless || !enabled() || sUsb) return;
         sSession = true;
         handler().post(new Runnable() {
             @Override
             public void run() {
                 try {
                     Context c = context;
-                    if (attempt != RowSpp.generation()) return;
-                    if (registeredService != sIap2) {
-                        RowSpp.releaseUnsent(attempt);
+                    if (c == null) {
+                        log("no context, cannot start session");
                         sSession = false;
                         return;
                     }
-                    if (c == null || !sSession || sUsb || sCpClient || sCpWireless || !enabled()
-                            || !RowSpp.currentPhone(sBtcm, addr) || !sBtcm.IbtcmIsSppConnectedDevice(addr)) {
-                        log("Bluetooth selection or transport changed before session start");
-                        sSession = false;
-                        return;
-                    }
-                    // the projection AP for the iPhone to join: HMG-API's (the car may have turned it off since boot)
-                    // External AP is owned by neev-usb-wifi.
+                    // the projection AP for the iPhone to join: the dongle package's when it runs one (Korea Projection
+                    // port), otherwise HMG-API's (the car may have turned it off since boot)
+                    ensureHotspot(c);
                     Intent i = new Intent(ACTION_ATTACH);
                     i.setPackage(IAP2_PKG);
                     i.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
                     i.putExtra("component", COMPONENT_BT_CARPLAY);
                     i.putExtra("serial", addr);
-                    if (RowSpp.sendAttach(attempt, c, i)) log("BT_ATTACHED sent for " + addr);
+                    c.sendBroadcast(i);
+                    log("BT_ATTACHED sent for " + addr);
                 } catch (Throwable t) {
                     sSession = false;
                     error("onSppUp", t);
                 }
             }
         });
-        return CarPlayRowRequest.ACCEPTED;
     }
 
     static void onUsbGone() {
@@ -297,7 +247,6 @@ final class Bridge {
     }
 
     static void onCpSessionCreated(Object cp) {
-        RowSpp.progress();
         if (cp != null) sCp = cp;
         log("CarPlay session created (usb=" + sUsb + " btAddr=" + sAddr + ")");
         if ("created".equals(prop("persist.ev6.cpwl.handover", "data")) && !sUsb && sAddr != null) {
@@ -306,7 +255,6 @@ final class Bridge {
     }
 
     static void onCpSessionStarted(int transport) {
-        RowSpp.sessionStarted(transport);
         sCpWireless = transport == 1 && !sUsb;
         log("CarPlay session started transport=" + transport + " wireless=" + sCpWireless);
     }
@@ -335,7 +283,6 @@ final class Bridge {
     }
 
     static void onCpSessionFinalized(int type) {
-        RowSpp.sessionEnded();
         try {
             log("CarPlay session finalized type=" + type + " cpClient=" + sCpClient);
             sReattach.sessionEnd();
@@ -523,10 +470,6 @@ final class Bridge {
 
     /** the iAP2 server's ACTION_IAP2_CONNECTFAIL (on DiPO's main thread) */
     static void onIap2ConnectFail(int component) {
-        if (component == COMPONENT_BT_CARPLAY && !sCpWireless && !sCpClient) {
-            // Leave this link idle until another explicit click or a new physical connection.
-            sSession = false;
-        }
         try {
             if (component == COMPONENT_CARPLAY_CLIENT && sCpClient && !sUsb) Dipo.rgLinkDown("ACTION_IAP2_CONNECTFAIL");
             if (component != COMPONENT_CARPLAY_CLIENT || !sCpClient || sUsb || !sReattach.active()) {
@@ -542,7 +485,6 @@ final class Bridge {
     /** the iAP2 server's ACTION_IAP2_CONNECTSUCCESS (on DiPO's main thread): the session is identified and authenticated */
     static void onIap2ConnectSuccess(int component) {
         try {
-            if (component == COMPONENT_BT_CARPLAY) RowSpp.progress();
             log("iAP2 connect success comp=" + component);
             if (component == COMPONENT_CARPLAY_CLIENT && sCpClient && !sUsb) comp5Ready("ACTION_IAP2_CONNECTSUCCESS", true);
         } catch (Throwable t) {
@@ -625,8 +567,7 @@ final class Bridge {
         }
     }
 
-    static synchronized void onSppDown(String addr) {
-        RowSpp.down(addr);
+    static void onSppDown(String addr) {
         if (addr == null || !addr.equals(sAddr)) return;
         if (sCpWireless) {
             sSession = false;
@@ -671,7 +612,6 @@ final class Bridge {
                 System.arraycopy(data, 0, b, 0, len);
                 data = b;
             }
-            if (len > 0) RowSpp.progress();
             s.Iap2SvcTransportReadDone(data, len);
         } catch (Throwable t) {
             error("onSppData", t);
@@ -684,10 +624,103 @@ final class Bridge {
             String addr = sAddr;
             HfDeviceBTCMManager m = sBtcm;
             if (addr == null || m == null || data == null || data.length == 0 || !sSession) return;
-            RowSpp.progress();
             if (!m.IbtcmSppOutPutStreamWrite(addr, data)) log("SPP write failed, " + data.length + " bytes");
         } catch (Throwable t) {
             error("writeSpp", t);
+        }
+    }
+
+    // ---- Ported from Korea Projection's HMG-API korea-build (StopDragon/HMG-API, wireless-carplay-aa 2.4.11, AGPL-3.0) ----
+    /**
+     * Korea Projection 1.8.0(모드 2.4.8, 패키지 ① 세션): USB Wi-Fi 동글을 쓰는 부팅이면 패키지가 서비스 시작 때(부팅 +4초)
+     * 이 속성을 1로 둔다(재부팅하면 사라짐). 그 부팅은 순정 Wi-Fi를 아예 쓰지 않는다: 순정 AP를 켜면 순정 HAL이 bcmdhd를 올려
+     * 동글과 wlan0을 다투기 때문이다(니로 네 번째 시험판 원인, dongle.md 4-25). 동글 AP는 패키지가 띄운다.
+     */
+    static final String DONGLE_PROP = "sys.kp.dongle";
+
+    /** the head unit's hotspot in mode 2 (for connectivity), which wireless CarPlay joins */
+    static void ensureHotspot(Context c) {
+        try {
+            if ("1".equals(prop(DONGLE_PROP, ""))) {
+                log("dongle boot (" + DONGLE_PROP + "=1), stock AP-on skipped [mod 2.4.8]");
+                return;
+            }
+            // 2.4.11(1.8.2 F-2, #231): 동글 설정 차가 내비 Wi-Fi로 넘어갔는데 내장 칩이 없으면(wlan0 없음) 순정 AP 켜기는 wifi_ap_on만 1로 다시 저장한다
+            if (ApCheck.dongleNoChip(prop(ApCheck.DONGLE_SET_PROP, ""), prop(ApCheck.DONGLE_BOOT_PROP, ""), wlanExists(), bcmLoaded())) {
+                log("dongle set, built-in fallback without " + ApCheck.WIFI_IF + ", stock AP-on skipped [mod 2.4.11]");
+                return;
+            }
+            Object wifi = c.getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null) return;
+            Class<?> k = wifi.getClass();
+            boolean on = false;
+            int mode;
+            try {
+                on = (Boolean) k.getMethod("isWifiApEnabled").invoke(wifi);
+            } catch (Throwable t) {
+                // no such call: treat as off
+            }
+            try {
+                mode = (Integer) k.getMethod("getWifiApMode").invoke(wifi);
+            } catch (Throwable t) {
+                mode = -1;
+            }
+            int d = ApCheck.decide(on, mode, prop(ApCheck.AA_AP_PROP, ""), wlanAddrs());
+            if (d == ApCheck.SKIP_STOCK_ON) {
+                log("hotspot already up (mode 2)");
+                return;
+            }
+            if (d == ApCheck.SKIP_OURS) {
+                log("our hotspot already up, stock AP-on skipped (was on=" + on + " mode=" + mode + ")");
+                return;
+            }
+            // upstream 2.2.0: HMG-API starts the projection AP the way the stock apps do (home Wi-Fi aware)
+            Wifi.projectionAp(c, "wireless-carplay-aa");
+        } catch (Throwable t) {
+            error("ensureHotspot", t);
+        }
+    }
+
+    /** 2.4.11(F-2): wlan0 장치가 있는지. 읽다가 오류가 나면 있다고 본다(예전처럼 순정 AP 켜기를 부르는 쪽) */
+    /** 2.4.11(F-2 2차 리뷰 1): 순정 Wi-Fi 드라이버 bcmdhd가 올라와 있는지(/proc/modules). 읽지 못하면 아니라고 본다(예전처럼 순정 AP 켜기를 부르는 쪽) */
+    static boolean bcmLoaded() {
+        java.io.BufferedReader r = null;
+        try {
+            r = new java.io.BufferedReader(new java.io.FileReader("/proc/modules"));
+            for (String l = r.readLine(); l != null; l = r.readLine()) if (l.startsWith("bcmdhd ")) return true;
+            return false;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try {
+                if (r != null) r.close();
+            } catch (Throwable t) {
+                // 무시
+            }
+        }
+    }
+
+    static boolean wlanExists() {
+        try {
+            return java.net.NetworkInterface.getByName(ApCheck.WIFI_IF) != null;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** wlan0의 IPv4 주소들(우리 AP 확인용, 로그에 남기지 않음). 읽지 못하면 null */
+    static String[] wlanAddrs() {
+        try {
+            java.net.NetworkInterface ni = java.net.NetworkInterface.getByName(ApCheck.WIFI_IF);
+            if (ni == null) return null;
+            ArrayList<String> r = new ArrayList<String>();
+            for (java.util.Enumeration<java.net.InetAddress> e = ni.getInetAddresses(); e.hasMoreElements();) {
+                java.net.InetAddress a = e.nextElement();
+                if (a instanceof java.net.Inet4Address) r.add(a.getHostAddress());
+            }
+            return r.toArray(new String[r.size()]);
+        } catch (Throwable t) {
+            return null;
         }
     }
 
@@ -710,7 +743,7 @@ final class Bridge {
         public void onBTCMSppStatusChanged(BluetoothDevice d, int status) {
             if (d == null) return;
             try {
-                if (status != SPP_DISCONNECTED && !isApple(d)) return;
+                if (!isApple(d)) return;
                 String addr = d.getAddress();
                 log("SPP status " + status + " for " + addr);
                 if (status == SPP_CONNECTED) onSppUp(addr);
@@ -730,7 +763,6 @@ final class Bridge {
     static final class TxListener extends IIap2Listener.Stub {
         @Override
         public void connected(int component, String serial) {
-            if (component == COMPONENT_BT_CARPLAY) RowSpp.progress();
             log("iAP2 connected comp=" + component);
             // what DiPO keeps as the current device (setCurrentIapDeviceName): a Bluetooth address is the notice's key
             if ((component == COMPONENT_USB || component == COMPONENT_BT_CARPLAY) && serial != null && serial.contains(":")) sLastBtId = serial;

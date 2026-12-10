@@ -1,30 +1,51 @@
 {
-  "id": "neev-usb-wifi",
-  "name": "IONIQ 5 USB Wireless Projection",
-  "version": "1.0.0",
+  "id": "wireless-carplay-aa",
+  "name": "Wireless CarPlay + Android Auto (NEEV USB dongle)",
+  "version": "2.5.0",
   "hmgapi": ">=1.1.0",
   "authors": [
     "VysseCodes",
+    "StopDragon (Korea Projection dongle support)",
     "blackr"
   ],
   "license": "AGPL-3.0",
   "nemesis_conflicts": [
     "wireless.projection",
     "projection.tbt",
-    "enhanced.projection"
+    "enhanced.projection",
+    "korea.projection"
   ],
-  "description": "Wireless CarPlay and Android Auto for IONIQ 5 using an external USB Wi-Fi dongle. by blackr.",
+  "description": "Wireless CarPlay and Android Auto for Korean Gen5W cars on a USB Wi-Fi dongle AP run by the neev.dongle.projection NEMESIS package (Korea Projection based). Built on Open-HMG wireless-carplay-aa 2.2.0.",
   "api": {
     "packages": [
       "hmgapi.mods.wireless.api"
     ]
   },
-  "system": {
-    "model": "NEEV",
-    "region": "KOR",
-    "firmware": "260902",
-    "platform": "tcc803x"
-  },
+  "system": [
+    {
+      "model": [
+        "DEPEHEV",
+        "DN822HEV",
+        "IGPEHEV",
+        "JSN",
+        "IGPE"
+      ],
+      "region": "KOR",
+      "firmware": "260902"
+    },
+    {
+      "region": "KOR",
+      "features": [
+        "hmgapi.wifi"
+      ]
+    },
+    {
+      "region": "KOR",
+      "props": {
+        "persist.kp.wifi_dongle": "1"
+      }
+    }
+  ],
   "parts": [
     {
       "id": "projection"
@@ -59,10 +80,9 @@
   },
   "hooks": {
     "jar": "hooks.jar",
-    "entry": "kr.ioniq5.usbbridge.SingleProjection",
+    "entry": "hmgapi.mods.wireless.Wireless",
     "points": {
       "framework.context_impl.start_service": "replace",
-      "btsettings.projection_helper.open_wireless_page": "replace",
       "framework.navigation_cluster.update_tbt_info": "replace",
       "framework.navigation_cluster.update_tbt_sub_info": "replace",
       "framework.navigation_cluster.update_tbt_sub_info_b": "replace",
@@ -76,9 +96,6 @@
       "framework.navigation_cluster.update_tp_turn_list_new": "replace",
       "framework.navigation_cluster.update_tp_lane_info": "replace",
       "framework.navigation_cluster.update_lane_info": "replace",
-      "iap2.init_info.check_supports_features": "change",
-      "iap2.init_info.use_vehicle_information": "change",
-      "iap2.init_info.use_vehicle_status": "change",
       "iap2.service.on_create": "observe",
       "iap2.service_receiver.on_receive": "observe",
       "gpm.navigation_status.init": "change",
@@ -93,19 +110,13 @@
       "dipo.carplay.session_started": "observe",
       "dipo.carplay.session_finalized": "observe",
       "dipo.carplay.iap_message": "observe",
-      "dipo.carplay.disable_bluetooth": "replace",
       "dipo.utils.is_support_wireless_carplay": "replace",
       "dipo.iap2_listener.connected": "replace",
       "dipo.iap2_listener.disconnected": "replace",
       "dipo.iap2_listener.notify": "replace",
       "dipo.session_listener.session_details": "observe",
       "dipo.iap2.bt_address": "change",
-      "dipo.bt.set_carplay_bt_address": "replace",
-      "framework.activity.start_activity_for_result": "change",
-      "iap2.service.usbcp_send_wifi": "replace",
-      "iap2.service.receive_connect": "observe",
-      "iap2.service.receive_disconnect": "observe",
-      "iap2.service.on_destroy": "observe"
+      "dipo.bt.set_carplay_bt_address": "replace"
     },
     "native": {
       "libautoreceiver_infobank.so": [
@@ -122,12 +133,6 @@
       ],
       "libCarPlayUtils.so": [
         "recipes/carplay-utils-converter.recipe"
-      ],
-      "libiap2session.so": [
-        "recipes/carplay-identification-fc7.recipe"
-      ],
-      "libCarPlayCoreUtils.so": [
-        "recipes/carplay-usb-dongle-transport.recipe"
       ]
     }
   },
@@ -135,8 +140,8 @@
     "rules": [
       {
         "chain": "input",
-        "in": "wlan0",
-        "to": "192.168.43.1",
+        "in": "hotspot",
+        "to": "hotspot",
         "ip": 4,
         "proto": "tcp",
         "ports": [
@@ -146,12 +151,11 @@
           "new"
         ],
         "action": "accept",
-        "when": "settings.aa_firewall",
-        "from": "192.168.43.0/24"
+        "when": "settings.aa_firewall"
       },
       {
         "chain": "input",
-        "in": "wlan0",
+        "in": "hotspot",
         "ip": 4,
         "proto": "tcp+udp",
         "ports": [
@@ -166,8 +170,7 @@
         ],
         "both_ways": true,
         "action": "accept",
-        "when": "settings.cp_firewall",
-        "from": "192.168.43.0/24"
+        "when": "settings.cp_firewall"
       },
       {
         "chain": "input",
@@ -196,96 +199,7 @@
         "proto": "icmpv6",
         "action": "accept",
         "when": "settings.cp_firewall"
-      },
-      {
-        "chain": "input",
-        "in": "rtwlan0",
-        "to": "192.168.43.1",
-        "ip": 4,
-        "proto": "tcp",
-        "ports": [
-          40515
-        ],
-        "state": [
-          "new"
-        ],
-        "action": "accept",
-        "when": "settings.aa_firewall",
-        "from": "192.168.43.0/24"
-      },
-      {
-        "chain": "input",
-        "in": "rtwlan0",
-        "ip": 4,
-        "proto": "tcp+udp",
-        "ports": [
-          "5000-5001",
-          5020,
-          5353,
-          "6000-6003",
-          6011,
-          6020,
-          6030,
-          7000
-        ],
-        "both_ways": true,
-        "action": "accept",
-        "when": "settings.cp_firewall",
-        "from": "192.168.43.0/24"
-      },
-      {
-        "chain": "input",
-        "in": "rtwlan0",
-        "ip": 6,
-        "proto": "tcp+udp",
-        "ports": [
-          "5000-5001",
-          5020,
-          5353,
-          "6000-6003",
-          6011,
-          6020,
-          6030,
-          6031,
-          7000
-        ],
-        "both_ways": true,
-        "action": "accept",
-        "when": "settings.cp_firewall",
-        "from": "fe80::/10"
-      },
-      {
-        "chain": "input",
-        "in": "rtwlan0",
-        "ip": 6,
-        "proto": "icmpv6",
-        "action": "accept",
-        "when": "settings.cp_firewall",
-        "from": "fe80::/10"
       }
     ]
-  },
-  "conflicts": [
-    "neev-usb-carplay",
-    "neev-usb-wifi-bridge",
-    "neev-usb-wireless",
-    "wireless-carplay-aa"
-  ],
-  "services": [
-    {
-      "name": "usb-ap",
-      "script": "ap/service.sh",
-      "user": "root",
-      "start": "boot",
-      "restart": true
-    },
-    {
-      "name": "ap-provider",
-      "jar": "provider.jar",
-      "class": "kr.ioniq5.usbcp.Provider",
-      "user": "root",
-      "start": "android",
-      "restart": true
-    }
-  ]
+  }
 }

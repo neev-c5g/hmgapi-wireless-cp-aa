@@ -1,0 +1,31 @@
+[nemesis]
+version=1.1
+id=neev.dongle.projection
+name=NEEV 동글 무선 프로젝션 (Korea Projection 기반)
+type=service,application
+package-version=1.0.0
+short-desc="USB Wi-Fi dongle AP for wireless CarPlay and Android Auto (Korea Projection based)"
+detailed-desc="USB Wi-Fi 동글로 무선 카플레이·안드로이드 오토 AP를 띄웁니다.
+Korea Projection 1.8.2(StopDragon, AGPL-3.0)의 동글 처리를 그대로 쓰고, HMG-API 무선 모드는 Open-HMG 2.2.0에 동글 연동을 옮긴 빌드(2.5.0)를 넣습니다.
+Korea Projection 공식 지원 대상이 아닙니다. 문의는 Korea Projection이 아니라 제작자에게 해 주세요.
+제작: blackr"
+os="*.KOR.*.260902,BDPE.KOR.*"
+models="*_kr"
+depends="!korea.projection,!niro.carplay.hotspot,!wireless.projection,!projection.tbt,!enhanced.projection"
+postinstall=scripts/post.sh
+preuninstall=scripts/preun.sh
+
+[app.0]
+kind=sh
+path=bin/status.sh
+uid=root
+
+[app.1]
+component=korea.projection.app/.StatusActivity
+
+[service.0]
+name=ap
+kind=sh
+path=svc/hotspot.sh
+uid=root
+mode=restart

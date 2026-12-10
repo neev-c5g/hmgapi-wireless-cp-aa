@@ -8,6 +8,7 @@ import android.content.IntentFilter;
 import android.hardware.usb.UsbDevice;
 
 import hmgapi.hook.Car;
+import hmgapi.hook.Hooks;
 import hmgapi.hook.LoadedApp;
 import hmgapi.hook.MethodHook;
 import hmgapi.hook.ModContext;
@@ -103,8 +104,14 @@ public final class Wireless extends ModEntry {
         if (IAP2.equals(app.packageName)) iap2(mod, app);
         if (GPM.equals(app.packageName) && mod.settingBoolean("usb_drives", true)) usbDrives(mod, app);
         if (GPM.equals(app.packageName) && mod.settingBoolean("tbt", true)) gpmTurnByTurn(mod, app);
-        if (BTSETTINGS.equals(app.packageName) && mod.settingBoolean("menu", true)) phoneProjectionMenu(mod, app);
-        if (SYSTEM_POPUP.equals(app.packageName) && mod.settingBoolean("menu", true)) popupSettings(mod, app);
+        // NEEV dongle build (from Korea Projection's korea-build): these menu points aren't declared, because a
+        // declared point a Korean car's map lacks turns off every hook of this mod there (HookPlan).
+        if (BTSETTINGS.equals(app.packageName) && mod.settingBoolean("menu", true) && MENU_DECLARED) phoneProjectionMenu(mod, app);
+        if (SYSTEM_POPUP.equals(app.packageName) && mod.settingBoolean("menu", true) && MENU_DECLARED) popupSettings(mod, app);
+        // Korea Projection port: wireless Android Auto uses the AP the dongle package runs (AaWifi, only while sys.kp.aa_ap=1)
+        if ((GPM.equals(app.packageName) || AaWifi.PHONEPROJ.equals(app.packageName)) && mod.settingBoolean("aa_ap", true)) AaWifi.hook(mod, app);
+        // Korea Projection port: resend wireless AA "ready" dropped while Phone Projection started late (AaReady)
+        if (GPM.equals(app.packageName)) aaReady(mod, app, mod.settingBoolean("aa_ready_resend", true));
         if (DIPO.equals(app.packageName) && (mod.settingBoolean("tbt", true) || mod.settingBoolean("bridge", true) || mod.settingBoolean("audio", true))) dipo(mod, app);
     }
 
@@ -156,12 +163,14 @@ public final class Wireless extends ModEntry {
      */
     private void iap2(final ModContext mod, LoadedApp app) {
         final ClassLoader cl = app.classLoader;
-        if (mod.settingBoolean("shared_identity", true)) IdentityInstaller.install(mod, app, identity);
-        else mod.log("CarPlay identity sharing is off; contributions are not applied");
+        // NEEV dongle build: the shared identity API hooks iap2.init_info.* points this build doesn't declare
+        // (see MENU_DECLARED), so it stays off here.
+        mod.log("CarPlay identity sharing: not in the NEEV dongle build");
         if (mod.settingBoolean("tbt", true)) {
-            mod.hook(cl, "iap2.init_info.check_supports_features", new MethodHook() {
+            // Korea Projection 2.4.11 (F-8): hooked only when this car's map has it, not declared
+            hookIfMapped(mod, cl, "iap2.init_info.check_supports_features", new After() {
                 @Override
-                protected void afterHookedMethod(Param p) {
+                public void after(MethodHook.Param p) {
                     try {
                         Points.field(cl, "iap2.init_info.route_guidance").setInt(null, 1);
                     } catch (Exception e) {
@@ -358,18 +367,15 @@ public final class Wireless extends ModEntry {
                 UsbDevice d = i.getParcelableExtra("device");
                 if (!notPhone(d)) return;
                 p.setResult(null);
-                mod.log("USB projection accessory (" + d.getDeviceName() + "), not starting wired Android Auto");
+                mod.log("USB drive or hub (" + d.getDeviceName() + "), not starting wired Android Auto");
             }
         });
         mod.log("USB drive hook in " + app.processName);
     }
 
-    /** true for the Archer T3U Nano or a device exposing only mass storage or hub interfaces */
+    /** true when the device has interfaces and every one is mass storage or a hub */
     static boolean notPhone(UsbDevice d) {
-        if (d == null) return false;
-        // The Archer T3U Nano provides the USB Wi-Fi AP for this fork.
-        if (d.getVendorId() == 0x2357 && d.getProductId() == 0x012e) return true;
-        if (d.getInterfaceCount() == 0) return false;
+        if (d == null || d.getInterfaceCount() == 0) return false;
         for (int k = 0; k < d.getInterfaceCount(); k++) {
             int cls = d.getInterface(k).getInterfaceClass();
             if (cls != USB_CLASS_MASS_STORAGE && cls != USB_CLASS_HUB) return false;
@@ -413,4 +419,129 @@ public final class Wireless extends ModEntry {
         });
         mod.log("Phone Projection menu hook in " + app.processName);
     }
+
+    // ---- Ported from Korea Projection's HMG-API korea-build (StopDragon/HMG-API, wireless-carplay-aa 2.4.11, AGPL-3.0) ----
+
+    /** NEEV dongle build: the Settings menu points stay undeclared (Korea Projection 2.4.11) */
+    static final boolean MENU_DECLARED = false;
+
+    /** 2.4.11(F-8): 선언하지 않은 지점의 "원래 메서드 뒤" 할 일. hookIfMapped가 mod.enabled()를 먼저 본다(ModContext.Guard와 같게) */
+    interface After {
+        void after(MethodHook.Param p);
+    }
+
+    static boolean hookIfMapped(final ModContext mod, ClassLoader cl, String id, final After after) {
+        if (!Points.has(id)) {
+            mod.log(id + " isn't mapped on this car: not hooked, that part off (others on)");
+            return false;
+        }
+        try {
+            java.lang.reflect.Method m = Points.method(cl, id);
+            Class<?>[] t = m.getParameterTypes();
+            Object[] a = new Object[t.length + 1];
+            System.arraycopy(t, 0, a, 0, t.length);
+            // 선언한 지점의 Guard처럼 모드가 꺼져 있으면 그대로 통과한다
+            a[t.length] = new MethodHook() {
+                @Override
+                protected void afterHookedMethod(Param p) {
+                    if (!mod.enabled()) return;
+                    after.after(p);
+                }
+            };
+            Hooks.findAndHookMethod(m.getDeclaringClass(), m.getName(), a);
+            return true;
+        } catch (Throwable e) {
+            mod.log(id + ": not hooked (" + e.getClass().getSimpleName() + "), that part off");
+            return false;
+        }
+    }
+
+    /** AaReady 훅이 이 프로세스에 걸렸다(한 번만) */
+    private static boolean aaReadyHooked;
+
+    /**
+     * 1.7.3(A-1): GPM의 GalReceiverService$PPActionListener.runningPP() 뒤에, 패키지 신호(sys.kp.aa_ap=1, AaWifi.on)가
+     * 있으면 0.5초 뒤 GPM 메인 스레드에서 한 번 AaReady.resend를 부른다(PPService의 binder 호출을 붙잡지 않게, GPM의 다른
+     * 처리와 같은 스레드에서). 신호가 아직 0이면 1초마다 최대 60초 다시 보고 1이 되면 한 번 부른다(B-1, 1.7.4). 반복 타이머는 남지 않는다. 설정 aa_ready_resend가 꺼져 있으면 훅을 걸지 않는다
+     * (AaReady.install). HMG-API 지도에 없는 메서드라 Hooks로 직접 건다. 없으면 한 줄 남기고 넘어간다.
+     * 리뷰 반영: GalReceiverService.requestWLDeviceReadyStatusUpdate 앞에서 기기별 준비(1) 시각을 적어(AaReady.noteReady),
+     * PP가 뜬 뒤 순정이 이미 보낸 기기는 다시 보내지 않는다. 이 훅을 못 걸면 전처럼 모두 보낸다.
+     */
+    private static synchronized void aaReady(final ModContext mod, final LoadedApp app, boolean setting) {
+        if (aaReadyHooked) return;
+        aaReadyHooked = true;
+        try {
+            AaReady.install(setting, new AaReady.Installer() {
+                @Override
+                public void install() {
+                    aaReadyHooks(mod, app);
+                }
+            });
+        } catch (Throwable t) {
+            mod.log(AaReady.LINE + "훅 없음 (" + t.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /** aaReady의 두 훅(설정이 켜졌을 때만 불림) */
+    private static void aaReadyHooks(final ModContext mod, final LoadedApp app) {
+        final AaReady.Log log = new AaReady.Log() {
+            @Override
+            public void line(String s) {
+                mod.log(s);
+            }
+        };
+        try {
+            Class<?> gal = Class.forName(AaReady.GAL_SERVICE, false, app.classLoader);
+            Hooks.findAndHookMethod(gal, "requestWLDeviceReadyStatusUpdate", "android.phoneprojection.WLDeviceInfo", int.class, new MethodHook() {
+                @Override
+                protected void beforeHookedMethod(Param p) {
+                    // 2.4.10(I-3): 그때의 신호도 넘긴다. 신호 0에서 온 준비(1)는 PP가 버렸으므로 "이미 보냄"으로 세지 않는다
+                    AaReady.noteReady(p.args[0], p.args[1], android.os.SystemClock.elapsedRealtime(), AaWifi.on(mod));
+                }
+            });
+        } catch (Throwable t) {
+            mod.log(AaReady.LINE + "준비 시각 훅 없음, 모두 다시 보냄 (" + t.getClass().getSimpleName() + ")");
+        }
+        try {
+            final Class<?> c = Class.forName(AaReady.PP_LISTENER, false, app.classLoader);
+            Hooks.findAndHookMethod(c, "runningPP", new MethodHook() {
+                @Override
+                protected void afterHookedMethod(Param p) {
+                    final Object listener = p.thisObject;
+                    final long since = android.os.SystemClock.elapsedRealtime();
+                    // B-1(1.7.4): 신호가 아직 0이면 AaReady가 1초마다 최대 60초 다시 본다(그 뒤 반드시 끝남)
+                    AaReady.onRunningPP(new AaReady.Signal() {
+                        @Override
+                        public boolean on() {
+                            return AaWifi.on(mod);
+                        }
+
+                        @Override
+                        public boolean modOff() {
+                            return !mod.enabled();
+                        }
+                    }, new AaReady.Scheduler() {
+                        @Override
+                        public void postDelayed(Runnable r, long ms) {
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r, ms);
+                        }
+                    }, new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                AaReady.resend(app.classLoader, listener, log, since, android.os.SystemClock.elapsedRealtime());
+                            } catch (Throwable t) {
+                                mod.log(AaReady.LINE + "못 함 (" + t.getClass().getSimpleName() + ")");
+                            }
+                        }
+                    }, log);
+                }
+            });
+            mod.log("Android Auto: ready resend hook in " + app.processName + " (active only while " + AaWifi.PROP + "=1)");
+        } catch (Throwable t) {
+            mod.log(AaReady.LINE + "훅 없음: GPM 구조가 다름 (" + t.getClass().getSimpleName() + ")");
+        }
+    }
+
+
 }

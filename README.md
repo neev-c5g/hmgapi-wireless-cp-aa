@@ -1,21 +1,182 @@
-# 외장 USB 동글 무선 카플레이 · 안드로이드 오토
+# Wireless CarPlay + Android Auto for HMG-API
 
-국내 아이오닉 5의 Gen5W에서 외장 USB 와이파이 동글로 무선 폰 프로젝션을 연결하는 HMG-API 모드입니다. 이 포크의 첫 버전은 **1.0.0**입니다. 대상 펌웨어는 `NEEV.KOR.0000.V039.001.260902`이며, HMG-API 1.1.0 및 NEMESIS 1.17.3 기준으로 패키지를 준비했습니다.
+A mod for [HMG-API](https://github.com/Open-HMG/HMG-API), the mod manager for Hyundai,
+Kia and Genesis Gen5W head units. It turns on wireless CarPlay and wireless Android Auto
+over the head unit's own hotspot, with turn-by-turn directions on the cluster and HUD.
 
-## 설치
+Wireless Android Auto and Google Maps directions on the dash were confirmed on
+Canadian firmware `CEEV.CAN.0000.V015.011.260206` on November 9, 2026.
 
-1. [1.0.0 릴리스](https://github.com/neev-c5g/hmgapi-wireless-cp-aa/releases/tag/v1.0.0)에서 USB 준비 도구 `blackr-wireless-projection-1.0.0-script.zip`을 내려받아 컴퓨터에서 압축을 푸세요. Mac은 `.command`, Windows는 `.cmd`를 실행한 뒤 화면에 나온 설치 파일을 USB 최상위에 복사하세요. 준비 도구는 동글 드라이버를 [제작자의 배포처](https://github.com/GRT47/HKG_5W_USB_Wlan/releases/tag/v2.0.2)에서 받아 무결성을 확인합니다.
-2. 기존 통합본 2.2.2를 사용 중이면 HMG-API에서 `IONIQ 5 USB Wireless Projection`을 삭제하세요. 세 패키지로 설치하셨다면 기존 USB Wi-Fi Dongle, USB Wireless Projection, USB Wi-Fi Projection Bridge를 삭제하세요. `Apply changes`를 누르고 내비게이션이 재부팅될 때까지 기다리세요.
-3. 차량 USB에 설치 USB를 꽂고 설치를 승인하세요. 완료 후 설치 USB를 빼고 동글을 꽂으세요. HMG-API에 `IONIQ 5 USB Wireless Projection 1.0.0`이 표시되면 `Apply changes`를 누르고 재부팅하세요.
+It moved here from HMG-API's `mods/wireless-carplay-aa`, with its history. HMG-API's
+releases up to 1.0.2 carry it as `wireless-carplay-aa-2.1.0.zip`; later versions are
+released from this repository.
 
-## 카플레이 다시 연결
+## What it does
 
-차량의 **기기 연결**에서 페어링한 아이폰이 통화용 블루투스로 연결되어 있는지 확인하세요. 카플레이 아이콘 옆에 **다시 연결**이 보이면 그 버튼을 누르세요. 패키지가 추가한 카플레이 아이콘만 보이는 경우에는 해당 아이콘을 누르세요. 아이폰에 연결 확인이 뜨면 허용하세요.
+Each part is a setting in the HMG-API app (pick the mod in its list for its settings).
+The firewall workarounds are off by default; the other settings below are on:
 
-첫 연결 요청 후 아이폰에서 아무 응답도 오지 않으면 30초 뒤 같은 버튼으로 다시 시도할 수 있습니다. 아이폰이 응답한 후에는 동의나 연결이 진행되는 동안 중복 요청을 막습니다. 시동을 끈 뒤 운전석 문을 열면 동글의 와이파이 송출을 종료합니다.
+| Setting | What |
+|---|---|
+| Turn-by-turn on the cluster and HUD | CarPlay directions; Android Auto directions only with a verified native recipe |
+| Wireless CarPlay | The Bluetooth bridge and Wi-Fi sessions CarPlay needs |
+| Shared CarPlay identity | A typed API other mods use to contribute vehicle identity without competing native patches |
+| CarPlay music and Siri over Wi-Fi | AAC and Opus audio (`libleafiaaac.so`, using the head unit's own codecs) |
+| Song, artist and album art on wireless CarPlay | A hook in DiPO: asks the phone for Now Playing again once wireless CarPlay's session is up, for the cluster and the split screen |
+| Settings > Phone Projection opens Device Connections | A hook in the Settings app (US/Canada) |
+| USB drives and hubs don't start wired Android Auto | A hook in the Android Auto app: a USB stick no longer blocks wireless Android Auto |
+| Allow wireless Android Auto through the hotspot firewall | **Off by default.** Experimental Ioniq 6 workaround: new IPv4 TCP connections on hotspot port 40515 |
+| Allow wireless CarPlay through the hotspot firewall | **Off by default.** Needed on the US Ioniq 6 260507 and the Elantra N (`CN7NPE`) 260903: CarPlay's ports (TCP and UDP, both ways), mDNS and ICMPv6 from the hotspot |
 
-## 원본과 변경 사항
+HMG-API backs up modified files and restores their original bytes when the mod is
+removed. Native recipes verify the bytes at each patch site. The Ioniq 6 feature
+configuration also has a required result checksum. Most changes are hooks and
+in-memory patches; disk changes appear in the app's plan.
 
-blackr가 2026년 12월 8일 Open-HMG의 Wireless CarPlay + Android Auto 2.2.0을 기반으로 외장 동글용 AP, 기기별 다시 연결, HMG-API 한국어 설정과 USB 설치 절차를 통합했습니다. 펌웨어와 설치 경로를 모사한 테스트에서 확인했으며, 이 버전의 무선 연결 성공 여부와 LED 동작은 실차 확인이 필요합니다. [원본 v2.2.0](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/tree/v2.2.0) · [원본 설명](UPSTREAM-README.md)
+## Supported cars
 
-포크의 소스는 원본과 같은 GNU AGPL v3 조건으로 제공합니다. [라이선스](LICENSE) · [구성요소별 고지](wireless-carplay-aa/NOTICE) · [개발자 빌드 안내](PUBLIC-BUILD.md)
+| Car | Region | Head unit software |
+|---|---|---|
+| Kia EV6 (`CVEV`) | USA | 260507 |
+| Hyundai Ioniq 5 (`NEEV`, `NEEV23`, `NEEV23SE`) | USA | 260507 |
+| Hyundai Ioniq 5 (`NEEV`, `NEEV23`, `NEEV23SE`) | USA | 260903 |
+| Kia EV6 (`CVEV`) | Canada | 260206 |
+| Hyundai Ioniq 5 (`NEEV`) | Canada | 260206 |
+| Hyundai Ioniq 5 (`NEEV`), same files as the US 260903 build | Canada | 260903 |
+| Hyundai Elantra, Sonata, Santa Fe, Kona, Kona Electric 2020-21, Ioniq, Venue 2020-22, Veloster N, Palisade 2020-22 (and their hybrids) — not yet tested on a car; turns on the stock wireless projection and the hotspot | USA and Canada | 260507 (USA), 260206 (Canada), 260903 |
+| Hyundai Ioniq 6 (`CEEV`) | USA | 260507 |
+| Hyundai Ioniq 6 (`CEEV`) — owner confirmed wireless AA and dash TBT | Canada | 260206 |
+| Hyundai Ioniq 6 (`CEEV`) — owner confirmed wireless CarPlay with the CarPlay firewall setting on | USA | 260903 |
+| Hyundai Ioniq 6 (`CEEV`) — owner confirmed wireless CarPlay and turn-by-turn (test build) | Canada | 260903 |
+| Kia Sportage Hybrid (`NQ5HEV`) — not yet tested on the car | USA | 260507 |
+| Hyundai Elantra N (`CN7NPE`) — owner confirmed wireless CarPlay and drive checks | USA | 260903 |
+| Kia K5, Sorento, Stinger, Soul, Seltos 2021, Niro 2020-22, Cadenza, Telluride 2020-21 (and their hybrids) — not yet confirmed on a car (a US K5 is testing); turns on the stock wireless projection and the hotspot | USA | 260507 |
+| Kia K5, Sorento, Stinger, Soul, Seltos 2021, Niro 2020-21, Telluride 2020-21 (and their hybrids) — not yet tested on a car | Canada | 260206 |
+| Kia K5, Sorento, Stinger, Seltos, Soul, Niro, Mohave, K7, Morning, Ray (and their hybrids) — not yet tested on a car; HMG-API turns on the hotspot feature these units lack | Korea | 260902 |
+| Hyundai Ioniq 6 (`CEEV`) — not yet tested on the car; same software as the Canadian 260206 build; turn on the hotspot firewall settings if the phone finds the car but doesn't connect | USA | 260206 |
+| Hyundai Elantra (`CN7PE`) — not yet tested on the car; turn on "Allow wireless CarPlay through the hotspot firewall" if CarPlay finds the car but doesn't connect | USA | 260507 |
+| Kia Niro (EV, Hybrid, Plug-in Hybrid), Sportage (and Hybrid, Plug-in Hybrid), Carnival, Telluride, Forte, Soul, Seltos 2024 — not yet tested on a car | Canada | 260206 |
+
+The CN7NPE owner confirmed wireless CarPlay connection/UI on November 16, 2026,
+and audio, Siri, calls, reconnect, navigation/cluster directions and stability
+checks during a drive on November 17, on a test build of this mod. This needs an
+enabled HMG-API hook map and the CarPlay firewall option enabled and saved.
+Android Auto and on-car rollback are not confirmed.
+See [CN7NPE setup](docs/cn7npe-usa-260903.md).
+
+The Canadian Ioniq 6 needs HMG-API's hook map for its build. On November 9, 2026, an
+owner confirmed wireless Android Auto and Google Maps directions on the dash there,
+on a test build of this mod. That's one owner report on that firmware: CarPlay, the
+HUD and every maneuver aren't separately confirmed
+([Ioniq 6 Canada notes](docs/ioniq6-can-260206.md)).
+
+The US Ioniq 6 on 260507 (`CEEV.USA.0000.V015.012.260507`) was tested on a 2023 car
+with a fork of 2.1.0: wireless CarPlay, music, calls and Now Playing on the cluster.
+Its stock firewall allows the CarPlay ports only on the wired link, so turn on **Allow
+wireless CarPlay through the hotspot firewall** there.
+It needs HMG-API's hook map for that build (HMG-API #264), which comes with the
+HMG-API release after 1.1.0-rc.3.
+
+The list is `system` in [`wireless-carplay-aa/mod.json`](wireless-carplay-aa/mod.json).
+It needs the head unit's Wi-Fi hardware and a hook map for the car in HMG-API
+([Supported cars](https://github.com/Open-HMG/HMG-API/wiki/Supported-cars)). Only each
+region's newest software is supported: on older software, update the head unit first.
+Other regions wait for now. Your car isn't listed? Open an "Add my car" issue.
+
+## Installing
+
+Install HMG-API first ([Installing HMG-API](https://github.com/Open-HMG/HMG-API/wiki/Installing-HMG-API)).
+Then, from this repository's [releases](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/releases):
+
+- **USB stick**: put `wireless-carplay-aa-<version>.zip` in `HMGAPI/updates/` on the
+  stick, then HMG-API app → Check USB updates → the mod → Apply changes.
+- **NEMESIS**: unzip `wireless-carplay-aa-<version>-nemesis.zip` onto the top level of a
+  USB stick and confirm the install in NEMESIS Manager.
+- **adb**: `adb push` the zip, then `hmgapid engine install <zip>`, `plan`, `apply`.
+
+[Installing and removing mods](https://github.com/Open-HMG/HMG-API/wiki/Installing-and-removing-mods)
+has the steps. Updates must be signed with the same author key as the installed version.
+Every release here is signed with author key `7251ce71-a146-8a1e-958b-dbffc6af7359` (VysseCodes).
+A test build signed with another key installs only after the mod is removed, and the
+releases here can't update it.
+
+## Hook points live in HMG-API
+
+The mod hooks the car's apps only through HMG-API's hook points (`hooks.points` in
+`mod.json`). Points, and their maps for every car, are in HMG-API, not here. A change
+that needs a new or changed point:
+
+1. A pull request to [HMG-API](https://github.com/Open-HMG/HMG-API): the point in
+   `core/hookpoints/`, mapped on every car in `maps/` (`tools/map-car.py`,
+   `tools/test-hooks.py`), and `docs/hook-points.md`.
+2. A HMG-API release that carries it.
+3. A pull request here using it, with `"hmgapi": ">=<that release>"` in `mod.json` and
+   `hmgapi-sdk.json` (and the workflows' pin) moved to that release.
+
+This repository's pull request can be open, as a draft, during 1 and 2; its CI fails
+until the SDK has the point. See [HMG-API's docs/mod-repos.md](https://github.com/Open-HMG/HMG-API/blob/main/docs/mod-repos.md), section 4.
+
+## CarPlay identification API
+
+Mods that declare `wireless-carplay-aa >=2.2.0-beta.3 <3.0.0` in `requires` can use the
+exported `hmgapi.mods.wireless.api` package. Wireless owns the verified native serializer;
+each consumer owns only the semantic facts it contributes. Vehicle identity and theme
+identity have independent owners and are composed without exposing raw iAP2 parameters.
+
+```java
+CarPlayIdentification identity = (CarPlayIdentification) mod.use(
+    "wireless-carplay-aa", CarPlayIdentification.SERVICE);
+identity.registerTheme(mod.id,
+    new CarPlayIdentification.ThemeIdentity("EXAMPLE", 1, "19.0"));
+```
+
+Call `removeTheme(mod.id)` when disabling that contribution. A second mod cannot replace
+an existing theme owner; it receives an error instead. The API does not provide display
+code, theme assets, or CarPlay session behavior—those remain the consumer's responsibility.
+
+## Building and testing
+
+CI runs HMG-API's mod workflow, with the released 1.1.0-beta.1 SDK and its SHA-256
+pinned in `hmgapi-sdk.json`. On your computer, with that
+SDK unpacked in `$HMGAPI_SDK` and the
+Android SDK in `ANDROID_HOME`:
+
+```
+$HMGAPI_SDK/bin/build-mod.sh wireless-carplay-aa out/build/wireless-carplay-aa
+```
+```
+HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/test.sh
+```
+```
+HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/aaturns/test.sh
+```
+```
+HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/cpturns/test.sh
+```
+```
+sh wireless-carplay-aa/tools/reattach/test.sh
+```
+```
+HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/recipes/test.sh
+
+CLANG=clang LLD=ld.lld QEMU=qemu-system-arm OBJCOPY=llvm-objcopy \
+  python3 wireless-carplay-aa/native/identity/test_equivalence.py
+```
+```
+$HMGAPI_SDK/bin/check-scripts.sh wireless-carplay-aa
+```
+
+`test.sh` and `tools/recipes/test.sh` also check the mod on a car's real stock files,
+which aren't in any repository (maintainers keep them privately, in `~/hmg-private`);
+without them those parts say "skipped" and pass. `native/leafiaaac/build.sh` rebuilds
+`files/libleafiaaac.so` (clang + lld). `native/identity/build.sh` rebuilds the
+generic `files/libcarplayidentity.so`; its equivalence test executes the ARM serializer
+and compares its output with the former EV Routing implementation.
+
+Releases use `v<mod.json version>` tags and the signing workflow (see
+[CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE). The repository holds no manufacturer apps or
+libraries: only hooks, hash-only recipes, delta patch sets, checksums and our own code.

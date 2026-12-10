@@ -157,11 +157,20 @@
     "SK3EPE.CAN.": "kia_ca",
     "SK3PE.CAN.": "kia_ca",
     "SP2PE.CAN.": "kia_ca",
-    "NEEV.KOR.0000.V039.001.260902": "neev_kr_260902"
+    "": "kor"
   },
   "stock": "patches/{set}/stock",
   "expect": "patches/{set}/expect",
   "changes": [
+    {
+      "type": "lines",
+      "path": "/system/onebin/{onebin}/featurexml.cfg",
+      "stock": "any",
+      "part": "projection",
+      "comment": [
+        "-/system/etc/permissions/com.hkmc.software.wifihotspot.xml"
+      ]
+    },
     {
       "type": "prop",
       "key": "persist.ium.support",

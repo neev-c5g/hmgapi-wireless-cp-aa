@@ -5,89 +5,87 @@
       "key": "tbt",
       "type": "toggle",
       "default": true,
-      "title": "턴바이턴",
+      "title": "Turn-by-turn on the cluster and HUD",
       "apply": "rebuild",
-      "description": "계기판과 HUD에 다음 회전 방향과 남은 거리를 표시합니다."
+      "description": "Android Auto's turns need a known version of the car's Android Auto library; on one the mod doesn't know, they stay off and the car's own navigation keeps the cluster. CarPlay's turns don't depend on it."
     },
     {
       "key": "tbt_standard",
       "type": "toggle",
       "default": false,
-      "title": "AR 뷰",
+      "title": "Turns in the car's own format (AR HUD arrow, distance bar)",
       "apply": "restart",
-      "description": "회전 지점에 가까워지면 순정 내비처럼 방향과 거리 막대를 표시합니다."
+      "description": "Near each maneuver (about 1,500 ft), Android Auto's and CarPlay's turns go to the cluster and HUD as the car's own navigation sends them: turn, U-turn, fork, exit and roundabout types with their angle and the distance bar counting down, which the AR HUD animates; destinations as left, right or ahead; with Android Auto, \"Recalculating...\" during a reroute longer than a second. Off: the projection icons, as before. Checked with Android Auto on a US Ioniq 5 and with CarPlay on a Korean EV6, both with the AR HUD. Takes effect when the head unit restarts."
     },
     {
       "key": "bridge",
       "type": "toggle",
       "default": true,
-      "title": "무선 카플레이",
-      "apply": "rebuild",
-      "description": "아이폰을 무선으로 연결합니다."
-    },
-    {
-      "key": "shared_identity",
-      "type": "toggle",
-      "default": false,
-      "title": "차량 정보 공유",
-      "apply": "restart",
-      "description": "다른 모드가 제공하는 차량 정보를 카플레이에 전달합니다."
+      "title": "Wireless CarPlay (Bluetooth bridge and Wi-Fi sessions)",
+      "apply": "rebuild"
     },
     {
       "key": "audio",
       "type": "toggle",
       "default": true,
-      "title": "카플레이 오디오 코덱",
-      "apply": "rebuild",
-      "description": "음악과 시리 음성에 AAC·Opus를 사용할 수 있습니다."
+      "title": "CarPlay music and Siri over Wi-Fi (AAC, Opus)",
+      "apply": "rebuild"
     },
     {
       "key": "now_playing",
       "type": "toggle",
       "default": true,
-      "title": "재생 정보",
+      "title": "Song, artist and album art on wireless CarPlay",
       "apply": "restart",
-      "description": "계기판과 분할 화면에 곡명, 가수, 앨범 표지를 표시합니다."
+      "description": "A hook in the CarPlay app (no files changed): asks the phone for Now Playing again once wireless CarPlay's session is up, for the cluster, the split screen and album art apps."
     },
     {
       "key": "menu",
       "type": "toggle",
       "default": true,
-      "title": "기기 연결 바로가기",
+      "title": "Phone Projection settings open Device Connections",
       "apply": "restart",
-      "description": "휴대폰 연결 안내창에서 설정을 누르면 기기 목록이 열립니다."
+      "description": "Settings > Phone Projection, and the Settings button of the car's \"connect a phone\" popup, open Device Connections as on a stock car. With the wireless features on, the first would open the wireless page and the second an app these builds don't have (it crashed). Hooks only (no files changed). Settings > Phone Projection: US/Canada only; other regions keep the stock choice."
     },
     {
       "key": "usb_drives",
       "type": "toggle",
       "default": true,
       "apply": "restart",
-      "title": "USB 기기 구분",
-      "description": "USB 메모리나 지원 동글을 꽂으면 유선 안드로이드 오토가 자동으로 켜지지 않습니다."
+      "title": "USB drives and hubs don't start wired Android Auto",
+      "description": "A hook in the Android Auto app (no files changed). Without it, a USB drive can block wireless Android Auto until the head unit restarts."
     },
     {
       "key": "aa_firewall",
       "type": "toggle",
       "default": false,
-      "title": "안드로이드 오토 통신 허용",
+      "title": "Allow wireless Android Auto through the hotspot firewall",
       "apply": "rebuild",
-      "description": "차량 와이파이에서 안드로이드 오토에 필요한 통신을 허용합니다."
+      "description": "Experimental for Ioniq 6 CAN 260206. Allows new IPv4 TCP connections to port 40515 only from the car's hotspot subnet. HMG-API manages the rule and removes it when this setting or the mod is disabled. Leave off on cars that connect without it."
     },
     {
       "key": "cp_firewall",
       "type": "toggle",
-      "default": true,
-      "title": "카플레이 통신 허용",
+      "default": false,
+      "title": "Allow wireless CarPlay through the hotspot firewall",
       "apply": "rebuild",
-      "description": "차량 와이파이에서 카플레이에 필요한 통신을 허용합니다."
+      "description": "Needed on the Ioniq 6 USA 260507 and the Elantra N (CN7NPE) USA 260903, whose stock firewalls allow the CarPlay ports only on the wired link. Accepts CarPlay's ports from the hotspot's own addresses, TCP and UDP, as destination or source: 5000-5001, 5020, 5353, 6000-6003, 6011, 6020, 6030 and 7000 on IPv4 and IPv6, 6031 on IPv6, and ICMPv6 (neighbor discovery). HMG-API manages the rules and removes them when this setting or the mod is disabled. Leave off on cars that connect without it."
     },
     {
       "key": "carplay_log",
       "type": "toggle",
       "default": false,
-      "title": "카플레이 연결 기록",
+      "title": "CarPlay's own log (troubleshooting)",
       "apply": "restart",
-      "description": "연결 문제를 확인할 때 켜세요. 기록에 아이폰 이름과 모델이 포함될 수 있습니다."
+      "description": "For finding out why wireless CarPlay disconnects: the CarPlay system logs each session in detail (as TccCarPlay), so Record a problem or a log capture shows why it ended. Its lines name your phone (model and name). Leave it off unless someone helping you asks for it. Takes effect when the head unit restarts."
+    },
+    {
+      "key": "aa_ready_resend",
+      "type": "toggle",
+      "default": true,
+      "apply": "restart",
+      "title": "Wireless Android Auto: resend ready after phone projection starts",
+      "description": "Korean build. A hook in the Android Auto app (no files changed): when the phone projection app starts after the phone's wireless setup, the ready signal it missed is sent again. Only while Korea Projection runs its hotspot."
     }
   ]
 }

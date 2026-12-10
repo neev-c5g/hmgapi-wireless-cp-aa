@@ -118,7 +118,6 @@ public final class Dipo {
             @Override
             public void onServiceDisconnected(ComponentName name) {
                 iap2 = null;
-                if (bridge) Bridge.onIap2Unbound();
                 log("DiPO: iAP2 server gone");
             }
         }, Context.BIND_AUTO_CREATE);
@@ -245,11 +244,6 @@ public final class Dipo {
         final ClassLoader cl = app.classLoader;
         Bridge.cl = cl;
         Bridge.context = app.context;
-        try {
-            RowSpp.register(app.context);
-        } catch (RuntimeException failure) {
-            error("device-list CarPlay request unavailable", failure);
-        }
         // Broadcom's manager: DiPO registers its listener once the service is connected; the bridge's follows
         mod.hook(cl, "dipo.btcm.register_listener", new MethodHook() {
             @Override
