@@ -1,0 +1,28 @@
+[nemesis]
+version=1.1
+id=__PKG_ID__
+name=__PKG_NAME__
+type=service,application
+package-version=__PKG_VER__
+short-desc="USB Wi-Fi dongle as wlan0 for HMG-API wireless CarPlay/AA"
+detailed-desc="USB Wi-Fi 동글(RTL8812BU/8822BU, 예: TP-Link Archer T3U Nano)의 드라이버를 wlan0 이름으로 올립니다.
+AP는 이 패키지가 동글에 직접 띄우고(AP 직접 띄우기), 카플레이·AA 연결과 상관없이 켜 둡니다.
+시동이 꺼진 뒤 P단에서 문을 열 때만 AP를 끄고, 다시 켜지면 바로 되살립니다.
+tcc803x 전용. 지운 뒤에는 재부팅해야 드라이버가 내려갑니다.
+제작: blackr"
+os="*.KOR.*.260902"
+models="*_kr"
+depends="!korea.projection,!usbwifi.hotspot,!neev.dongle.projection"
+preuninstall=scripts/preun.sh
+
+[app.0]
+kind=sh
+path=bin/diag.sh
+uid=root
+
+[service.0]
+name=dongle
+kind=sh
+path=svc/dongle.sh
+uid=root
+mode=restart
