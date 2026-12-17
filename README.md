@@ -85,6 +85,11 @@ Other regions wait for now. Your car isn't listed? Open an "Add my car" issue.
 
 ## Installing
 
+**설치 필요조건 (작동이 확인된 환경) / Requirements (the environment it was confirmed on)**
+
+- NEMESIS 1.17.3
+- HMG-API 1.1.0 (필수 / required)
+
 Install HMG-API first ([Installing HMG-API](https://github.com/Open-HMG/HMG-API/wiki/Installing-HMG-API)).
 Then, from this repository's [releases](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/releases):
 
