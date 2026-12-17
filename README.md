@@ -83,6 +83,11 @@ It needs the head unit's Wi-Fi hardware and a hook map for the car in HMG-API
 region's newest software is supported: on older software, update the head unit first.
 Other regions wait for now. Your car isn't listed? Open an "Add my car" issue.
 
+## 어떤 것을 설치해야 하나요? / Which one do I install?
+
+- **순정 Wi-Fi가 내장된 차량**: 외장 동글이 필요 없습니다. 이 포크가 아니라 원본 [Open-HMG/hmgapi-wireless-cp-aa](https://github.com/Open-HMG/hmgapi-wireless-cp-aa)의 [최신 릴리스](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/releases/latest)를 설치하세요. (Cars with built-in Wi-Fi: use the original project, not this fork.)
+- **순정 Wi-Fi가 없는 차량(국내 아이오닉 5 등)**: 외장 USB Wi-Fi 동글과 이 포크를 사용합니다. 안내: <https://neev-c5g.github.io/new-gen-theme-for-5w/dongle.html> (Cars without built-in Wi-Fi: an external USB Wi-Fi dongle and this fork.)
+
 ## Installing
 
 **설치 필요조건 (작동이 확인된 환경) / Requirements (the environment it was confirmed on)**
