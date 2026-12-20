@@ -85,7 +85,7 @@ Other regions wait for now. Your car isn't listed? Open an "Add my car" issue.
 
 ## 어떤 것을 설치해야 하나요? / Which one do I install?
 
-- **순정 Wi-Fi가 내장된 차량**: 외장 동글이 필요 없습니다. 이 포크가 아니라 원본 [Open-HMG/hmgapi-wireless-cp-aa](https://github.com/Open-HMG/hmgapi-wireless-cp-aa)의 [최신 릴리스](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/releases/latest)를 설치하세요. (Cars with built-in Wi-Fi: use the original project, not this fork.)
+- **순정 Wi-Fi가 내장된 차량**: 외장 동글이 필요 없습니다. 이 포크의 [최신 릴리스](https://github.com/neev-c5g/hmgapi-wireless-cp-aa/releases/latest)에서 `wireless-carplay-aa-<버전>-builtin-wifi.zip` 하나만 설치하세요. 이 포크의 수정(순정 내비 길안내 표시, Android Auto 길 이름, 다른 폰 핸즈프리 처리 등)이 들어 있고 Wi-Fi는 원본처럼 헤드유닛의 순정 핫스팟을 씁니다. 원본은 [Open-HMG/hmgapi-wireless-cp-aa](https://github.com/Open-HMG/hmgapi-wireless-cp-aa)입니다. (Cars with built-in Wi-Fi: install only the `-builtin-wifi.zip` asset.)
 - **순정 Wi-Fi가 없는 차량(국내 아이오닉 5 등)**: 외장 USB Wi-Fi 동글과 이 포크를 사용합니다. 안내: <https://neev-c5g.github.io/new-gen-theme-for-5w/dongle.html> (Cars without built-in Wi-Fi: an external USB Wi-Fi dongle and this fork.)
 
 ## Installing
