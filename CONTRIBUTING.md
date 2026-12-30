@@ -7,11 +7,6 @@ Reports, hook maps) go to [HMG-API](https://github.com/Open-HMG/HMG-API/issues/n
 
 ## Before a pull request
 
-- Build and test off the car with the HMG-API mod SDK (README, "Building and testing"):
-  the build, `wireless-carplay-aa/test.sh`, `tools/*/test.sh` and `check-scripts`, the
-  same steps CI runs. Needs a JDK, the Android SDK and the SDK's `requirements.txt`; no
-  car files or keys. Maintainers with the private stock trees also get the real-file
-  checks in `test.sh` and `tools/recipes/test.sh`.
 - Say which cars (model, region, head unit software) a change was tested on, or "off-car only".
 - New or changed hook points: a HMG-API pull request first, mapped for every car
   (README, "Hook points live in HMG-API"). Here, `hooks.points` only names points HMG-API

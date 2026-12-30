@@ -144,48 +144,6 @@ Call `removeTheme(mod.id)` when disabling that contribution. A second mod cannot
 an existing theme owner; it receives an error instead. The API does not provide display
 code, theme assets, or CarPlay session behavior—those remain the consumer's responsibility.
 
-## Building and testing
-
-CI runs HMG-API's mod workflow, with the released 1.1.0-beta.1 SDK and its SHA-256
-pinned in `hmgapi-sdk.json`. On your computer, with that
-SDK unpacked in `$HMGAPI_SDK` and the
-Android SDK in `ANDROID_HOME`:
-
-```
-$HMGAPI_SDK/bin/build-mod.sh wireless-carplay-aa out/build/wireless-carplay-aa
-```
-```
-HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/test.sh
-```
-```
-HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/aaturns/test.sh
-```
-```
-HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/cpturns/test.sh
-```
-```
-sh wireless-carplay-aa/tools/reattach/test.sh
-```
-```
-HMGAPI_SDK=$HMGAPI_SDK sh wireless-carplay-aa/tools/recipes/test.sh
-
-CLANG=clang LLD=ld.lld QEMU=qemu-system-arm OBJCOPY=llvm-objcopy \
-  python3 wireless-carplay-aa/native/identity/test_equivalence.py
-```
-```
-$HMGAPI_SDK/bin/check-scripts.sh wireless-carplay-aa
-```
-
-`test.sh` and `tools/recipes/test.sh` also check the mod on a car's real stock files,
-which aren't in any repository (maintainers keep them privately, in `~/hmg-private`);
-without them those parts say "skipped" and pass. `native/leafiaaac/build.sh` rebuilds
-`files/libleafiaaac.so` (clang + lld). `native/identity/build.sh` rebuilds the
-generic `files/libcarplayidentity.so`; its equivalence test executes the ARM serializer
-and compares its output with the former EV Routing implementation.
-
-Releases use `v<mod.json version>` tags and the signing workflow (see
-[CONTRIBUTING.md](CONTRIBUTING.md)).
-
 ## License
 
 AGPL-3.0, see [LICENSE](LICENSE). The repository holds no manufacturer apps or

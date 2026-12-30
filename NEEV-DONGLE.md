@@ -26,11 +26,3 @@ Korea Projection과 무관한 비공식 빌드이며, 문의는 Korea Projection
 ## 라이선스
 이 저장소와 위 변경 사항은 원 저작물과 같이 AGPL-3.0(LICENSE)을 따릅니다.
 저작권: Open-HMG 기여자(VysseCodes 외), StopDragon(Korea Projection), blackr(변경분).
-
-## 빌드
-1. HMG-API 1.1.0 SDK를 빌드하고 `OUT=$PWD/out sh <sdk>/bin/mkmodpkg.sh wireless-carplay-aa <서명 키>`
-2. 결과 zip을 `nemesis/neev.dongle.projection/hmgapi/wireless-carplay-aa.zip`에 넣고
-   `svc/hotspot.sh`의 MOD_MD5·MOD_VER·KP_MOD_UUID와 `bin/kp-files.md5`를 갱신
-3. `nemesis/neev.dongle.projection` 안의 내용을 루트로 zip → `usb/packages/neev.dongle.projection.zip`
-
-서명 키는 저장소에 넣지 않습니다. 다른 키로 서명하면 KP_MOD_UUID를 그 키의 UUID로 바꿔야 합니다.
