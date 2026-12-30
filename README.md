@@ -92,7 +92,8 @@ Other regions wait for now. Your car isn't listed? Open an "Add my car" issue.
 
 **설치 필요조건 (작동이 확인된 환경) / Requirements (the environment it was confirmed on)**
 
-- NEMESIS 1.17.3
+- NEEV NEMESIS 1.18.0
+- 다른 NEMESIS 버전에서는 100% 호환을 보장하지 않습니다.
 - HMG-API 1.1.0 (필수 / required)
 
 Install HMG-API first ([Installing HMG-API](https://github.com/Open-HMG/HMG-API/wiki/Installing-HMG-API)).
